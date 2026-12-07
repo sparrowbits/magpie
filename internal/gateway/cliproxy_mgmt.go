@@ -94,15 +94,36 @@ func mgmtAdmit(w http.ResponseWriter, r *http.Request) (*quotaScope, bool) {
 	return scopeQuotas(w, r)
 }
 
+// mgmtLists says T3 Code's hub reader reads cards of q's kind: a
+// subscription of Codex, Claude or Grok, the three it knows, and neither
+// a plan nor a balance. The HTTP quota source (t3_quota_source.go) tells
+// the cards this leaves out, so the two tell each account once.
+func mgmtLists(q provider.SubscriptionQuota) bool {
+	_, ok := mgmtKinds[q.Provider]
+	return ok && q.Kind != "plan" && q.Kind != "balance"
+}
+
+// mgmtAccountKey stands for a card's account: its provider, who it is and
+// the magpie a remote card is from. Who is a key's card's key (Key, its
+// fingerprint: two keys may be named alike, and their names are what User
+// holds), any other card's user.
+func mgmtAccountKey(q provider.SubscriptionQuota) string {
+	who := strings.ToLower(strings.TrimSpace(q.User))
+	if q.Key != "" {
+		who = "key:" + q.Key
+	}
+	return q.Provider + "\x00" + who + "\x00" + q.From
+}
+
 func mgmtAccounts(scope *quotaScope, now time.Time) []mgmtAccount {
 	out := []mgmtAccount{}
 	seen := map[string]bool{}
 	for _, q := range scope.cards(mgmtCards(now)) {
-		kind, ok := mgmtKinds[q.Provider]
-		if !ok || q.Kind == "plan" || q.Kind == "balance" {
+		if !mgmtLists(q) {
 			continue
 		}
-		key := q.Provider + "\x00" + strings.ToLower(strings.TrimSpace(q.User)) + "\x00" + q.From
+		kind := mgmtKinds[q.Provider]
+		key := mgmtAccountKey(q)
 		if seen[key] {
 			continue
 		}

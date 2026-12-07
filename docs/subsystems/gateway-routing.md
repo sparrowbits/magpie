@@ -1707,6 +1707,45 @@ in [`cliproxy_mgmt_test.go`](../../internal/gateway/cliproxy_mgmt_test.go);
 the last reads it through a port of T3 Code's hub reader, usage parsers
 and `hubPoolResetAt` (at 0c8e46b0).
 
+`GET /v1/magpie/quotas/t3[?provider=<id>][&instance=<id>]`
+([`t3_quota_source.go`](../../internal/gateway/t3_quota_source.go)) answers
+the cards those two reads leave out, for T3 Code's other usage provider:
+Usage providers → Add HTTP source, which reads `{version: 1, accounts:
+[{id, label, providerInstanceId?, windows: [{id, kind, label, usedPercent,
+resetsAt?}]}]}` (its `HttpQuotaResponse`, at 48e8db406), shows each
+account's windows under Usage → Limits, and the windows of the accounts
+bound to a provider instance (`providerInstanceId`) on a thread's details
+card. Add hub's reader knows Codex, Claude and Grok alone, so a plan (a GLM
+Coding Plan key's) and a subscription of any other kind were told to T3
+Code by nobody; between the two sources each account is told once
+(`mgmtLists`). An account is a card of `provider.CachedCards`, once by
+`mgmtAccountKey`; `id` is its provider and a hash of that key, `label` its
+name, plan and account. Its windows are the shares used `mgmtWindows` tells,
+less an unlimited one, one not read since its window started again
+(`NotReadSince`), one with no name or no finite share, and one whose reset
+has passed since the card was read: what that one holds now hasn't been
+read, and `magpie quota` says so where it can, never a figure of before the
+reset. An account with none is left out. A window's `id` is its name's, a
+second of one name with a number (T3 Code keys an account by its `id` and a
+window by its own), its `kind` by how long it runs (`provider.WindowSpan`:
+no more than a day a session, 6 to 8 days a week, 28 at least a month, any
+other `other`), and `usedPercent` is kept to 0 to 100 as the shape
+requires. Nothing is sent upstream. Admission is `mgmtAdmit`'s, and the
+route is in `readOnlyRoutes` (a read-only key is the one to give T3 Code)
+and `keyModelRoutes`; a held key gets `scopeQuotas`' cards. `?provider=`
+asks for one provider's cards alone, a remote card's (`<computer>/<id>`)
+by the vendor's id too. `?instance=` is the id of the T3 Code provider
+instance the accounts told are bound to, put on each as
+`providerInstanceId`; any other than one of T3 Code's (a letter, then
+letters, digits, `-` or `_`, 64 at most) is 400, since one would fail T3
+Code's whole reading of the source. `TestT3QuotaSourceNeedsAKey`,
+`TestT3QuotaSourceReadOnlyKey`, `TestT3QuotaSourceReadByT3Code` and
+`TestT3QuotaSourceServed` in
+[`t3_quota_source_test.go`](../../internal/gateway/t3_quota_source_test.go):
+`ReadByT3Code` reads it through a port of T3 Code's HTTP source reader and
+`remainingPercent` (at 48e8db406), `Served` through the gateway's own
+listener.
+
 `POST /v1/magpie/update?version=<v>` (`Server.remoteUpdate` in
 [`remote_update.go`](../../internal/gateway/remote_update.go),
 nnlrl_75403 on Discord) has this magpie update itself to its channel's
@@ -2648,6 +2687,7 @@ told its own calls and limit alone:
 | `GET /v1/magpie/usage/requests?cursor=start\|now\|<next_cursor>&limit=` | the same requests as changes (#6060): `rows` to upsert by stable `id` with `original_ids`, `deleted` ids, `next_cursor`, `has_more`; a cursor it can't resume from is a 400/410 with a `code`, never a gap (see [the request feed](gateway-sessions.md#the-request-feed)) |
 | `GET /v1/magpie/quotas[?kept=1]` | each subscription's windows; `kept=1` without asking a vendor |
 | `GET /v1/magpie/quotas/history?days=&provider=&user=` | what was left of each window over time (45 days at most) |
+| `GET /v1/magpie/quotas/t3[?provider=&instance=]` | the cards Add hub leaves out (plans, subscriptions of other kinds), in the shape of T3 Code's HTTP quota source; `provider=` one provider's cards alone, `instance=` the T3 Code provider instance they're bound to |
 | `GET /v1/magpie/limit` | the key's own limits, its `expires`, and `issuerLimits`; a held key's `heldTo`, `models`, `quotas` and `quotaProviders`; `full` for a caller that may use all of magpie |
 | `GET`/`POST /v1/magpie/statusline[?format=json]` | Claude Code's status line, as text or JSON, of the cards `scopeQuotas` tells the key |
 | `GET /v1/magpie/concurrency` | requests in flight per account |

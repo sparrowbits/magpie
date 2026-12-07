@@ -1312,6 +1312,9 @@ func (s *Server) routes() *routeMux {
 	mux.HandleFunc(mgmtAuthFilesPattern, s.mgmtAuthFiles)
 	mux.HandleFunc(mgmtAPICallPattern, s.mgmtAPICall)
 	mux.HandleFunc(mgmtPattern, s.mgmtNotFound)
+	// the cards those leave out, in the shape of T3 Code's HTTP quota
+	// source (t3_quota_source.go)
+	mux.HandleFunc(t3QuotaSourcePattern, s.t3QuotaSource)
 	mux.HandleFunc("GET "+AccountsPath, s.accountsList)
 	mux.HandleFunc("GET /v1/magpie/usage", s.usageSummary)
 	mux.HandleFunc("GET /v1/magpie/usage/requests", s.usageRequests)

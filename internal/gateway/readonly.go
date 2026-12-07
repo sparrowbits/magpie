@@ -33,8 +33,11 @@ var readOnlyRoutes = map[string]bool{
 	"GET /v1/magpie/quotas/history": true,
 	// the quotas as CLIProxyAPI's management API tells them, an
 	// api-call answered from them and sent on nowhere (cliproxy_mgmt.go)
-	mgmtAuthFilesPattern:              true,
-	mgmtAPICallPattern:                true,
+	mgmtAuthFilesPattern: true,
+	mgmtAPICallPattern:   true,
+	// the cards those leave out, in the shape of T3 Code's HTTP quota
+	// source (t3_quota_source.go)
+	t3QuotaSourcePattern:              true,
 	"GET " + AccountsPath:             true,
 	"GET " + StatuslinePath:           true,
 	"POST " + StatuslinePath:          true,
